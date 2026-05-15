@@ -13,6 +13,7 @@ import MessageInteractions from "@/components/common/MessageInteractions";
 import MessageAttachments from "@/components/common/MessageAttachments";
 import DeleteMessageModal from "@/components/common/DeleteMessageModal";
 import PinnedMessagesBar from "@/components/common/PinnedMessagesBar";
+import ForwardMessageModal from "@/components/common/ForwardMessageModal";
 import { setToast } from "@/components/toast/toastUtils";
 
 const GroupMessageList = ({
@@ -29,6 +30,7 @@ const GroupMessageList = ({
         const { mutateAsync: toggleReaction } = useToggleGroupMessageReaction();
         const { mutateAsync: togglePin } = useToggleGroupMessagePin();
         const [messageToDelete, setMessageToDelete] = useState(null);
+        const [messageToForward, setMessageToForward] = useState(null);
         const [highlightedMessageId, setHighlightedMessageId] = useState(null);
 
   const scrollRef=useRef()
@@ -166,6 +168,7 @@ const time=(message)=>{
     onReply={onReply}
     onEdit={onEdit}
     onDelete={() => setMessageToDelete(message)}
+    onForward={() => setMessageToForward(message)}
     onJumpToMessage={jumpToMessage}
     onReact={async (messageId, emoji) => {
       await toggleReaction({ messageId, emoji, groupId: currentGroup?._id });
@@ -185,13 +188,19 @@ const time=(message)=>{
 )}
     <div ref={scrollRef}/>
     </div>
-    <DeleteMessageModal
+      <DeleteMessageModal
       isOpen={!!messageToDelete}
       isDeleting={isDeletingMessage}
       message={messageToDelete}
       onClose={() => setMessageToDelete(null)}
-      onConfirm={handleConfirmDelete}
-    />
+        onConfirm={handleConfirmDelete}
+      />
+      <ForwardMessageModal
+        isOpen={!!messageToForward}
+        message={messageToForward}
+        source="group"
+        onClose={() => setMessageToForward(null)}
+      />
     </div>
   );
 };
@@ -214,6 +223,7 @@ const MessageBubble = ({
 	  onDelete,
 	  onReact,
 	  onPin,
+    onForward,
 	  onMessageSender,
     onJumpToMessage,
 	}) => {
@@ -266,9 +276,13 @@ const MessageBubble = ({
     onDelete={onDelete}
 	    onReact={onReact}
 	    onPin={onPin}
+      onForward={onForward}
 	    onMessageSender={onMessageSender}
 	  />
   {isPinned && <div className={`mb-1 text-[11px] ${isOwn ? "text-slate-700" : "text-amber-200"}`}>Pinned</div>}
+  {message.isForwarded && !isDeleted && (
+    <div className={`mb-1 text-[11px] italic ${isOwn ? "text-slate-700" : "text-slate-400"}`}>Forwarded</div>
+  )}
   {!isOwn&& (
                 <p className="text-xs font-semibold mb-1 text-cyan-300">{message?.sender?.firstName} {message?.sender?.lastName}</p>
               )}

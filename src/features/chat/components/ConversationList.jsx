@@ -17,7 +17,7 @@ const ConversationList = ({
    const [searchTerm, setSearchTerm] = useState('');
   const [currentChats, setCurrentChats] = useState([])
 const [dots, setDots] = useState("");
-const {typingUsers, chats:allChats} = useChatStore();
+const {typingUsers, chats:allChats, clearUnreadCount} = useChatStore();
 
 
    const {data:chats, isPending:isLoading} = useGetChats()
@@ -55,9 +55,11 @@ const {typingUsers, chats:allChats} = useChatStore();
      return () => {
        if (!groupMode&&currentChat) {
         markAsRead({from:currentChat?._id})
+        clearUnreadCount({ type: "private", id: currentChat?._id })
        }
        if (groupMode&&currentChat) {
         markGroupMessageAsRead({groupId:currentChat?._id})
+        clearUnreadCount({ type: "group", id: currentChat?._id })
        }
      }
    }, [chats])
@@ -82,6 +84,7 @@ const {typingUsers, chats:allChats} = useChatStore();
     if (isPrivate) {
       if (currentUser._id !== selectedId) {
         markAsRead({from:selectedId})
+        clearUnreadCount({ type: "private", id: selectedId })
       }
       const foundUser = users?.data?.find(user=>user._id===selectedId)
       handleCurrentChat(foundUser || chat.otherUser);
@@ -90,6 +93,7 @@ const {typingUsers, chats:allChats} = useChatStore();
       const foundGroup = fallbackGroup || getKnownGroup(chat, selectedId)
       const groupId = foundGroup?._id || selectedId;
       markGroupMessageAsRead({groupId})
+      clearUnreadCount({ type: "group", id: groupId })
       handleCurrentChat(foundGroup || getGroupFromChat(chat, groupId))
       handleGroupMode(true);
     }

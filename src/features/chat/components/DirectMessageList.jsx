@@ -13,6 +13,7 @@ import MessageInteractions from "@/components/common/MessageInteractions";
 import MessageAttachments from "@/components/common/MessageAttachments";
 import DeleteMessageModal from "@/components/common/DeleteMessageModal";
 import PinnedMessagesBar from "@/components/common/PinnedMessagesBar";
+import ForwardMessageModal from "@/components/common/ForwardMessageModal";
 import { setToast } from "@/components/toast/toastUtils";
 import { LiaCheckDoubleSolid, LiaCheckSolid } from "react-icons/lia";
 
@@ -29,6 +30,7 @@ const DirectMessageList = ({ currentChat, onReply, onEdit }) => {
   const { mutateAsync: toggleReaction } = useToggleMessageReaction();
   const { mutateAsync: togglePin } = useToggleMessagePin();
   const [messageToDelete, setMessageToDelete] = useState(null);
+  const [messageToForward, setMessageToForward] = useState(null);
   const [highlightedMessageId, setHighlightedMessageId] = useState(null);
 
 
@@ -130,6 +132,7 @@ useEffect(() => {
       onReply={onReply}
       onEdit={onEdit}
       onDelete={() => setMessageToDelete(message)}
+      onForward={() => setMessageToForward(message)}
       onJumpToMessage={jumpToMessage}
       onReact={async (messageId, emoji) => {
         await toggleReaction({ messageId, emoji, chatId: currentChat?._id });
@@ -155,6 +158,12 @@ useEffect(() => {
         onClose={() => setMessageToDelete(null)}
         onConfirm={handleConfirmDelete}
       />
+      <ForwardMessageModal
+        isOpen={!!messageToForward}
+        message={messageToForward}
+        source="private"
+        onClose={() => setMessageToForward(null)}
+      />
     </div>
   );
 };
@@ -176,6 +185,7 @@ const MessageBubble = ({
   onDelete,
   onReact,
   onPin,
+  onForward,
   onJumpToMessage,
 }) => {
   const [removePadding, setRemovePadding] = useState(false);
@@ -227,8 +237,14 @@ const MessageBubble = ({
           onDelete={onDelete}
           onReact={onReact}
           onPin={onPin}
+          onForward={onForward}
         />
         {isPinned && <div className={`mb-1 text-[11px] ${isOwn ? "text-slate-700" : "text-amber-200"}`}>Pinned</div>}
+        {message.isForwarded && !isDeleted && (
+          <div className={`mb-1 flex items-center gap-1 text-[11px] italic ${isOwn ? "text-slate-700" : "text-slate-400"}`}>
+            Forwarded
+          </div>
+        )}
 	        {message.replyTo && (
 	          <button
               type="button"

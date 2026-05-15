@@ -150,6 +150,7 @@ const MessageMenu = ({
   onReply,
   onReactMenu,
   onPin,
+  onForward,
   onEdit,
   onCopy,
   onDelete,
@@ -175,7 +176,12 @@ const MessageMenu = ({
       <MenuButton onClick={onReactMenu}>React</MenuButton>
       <MenuButton onClick={dismissOnly}>Star</MenuButton>
       {showPin && <MenuButton onClick={onPin}>{isPinned ? "Unpin" : "Pin"}</MenuButton>}
-      <MenuButton onClick={dismissOnly}>
+      <MenuButton
+        onClick={() => {
+          onClose?.();
+          onForward?.(message);
+        }}
+      >
         <span className="flex items-center justify-between">
           Forward <Forward size={15} />
         </span>
@@ -229,6 +235,7 @@ const MessageInteractions = ({
   onDelete,
   onReact,
   onPin,
+  onForward,
   onMessageSender,
   messageContext = "private",
 }) => {
@@ -372,6 +379,7 @@ const MessageInteractions = ({
             setMenuOpen(false);
             onPin(message._id);
           }}
+          onForward={onForward}
           onEdit={() => {
             setMenuOpen(false);
             onEdit(message);

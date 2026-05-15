@@ -16,9 +16,11 @@ const useSocketEvents = () => {
     getPrivateMessages,
     getGroupMessages,
     setOnlineUsers,
+    setChats,
     addTypingUser,
     removeTypingUser,
     clearTypingUsers,
+    clearUnreadCount,
   } = useChatStore();
 
   useEffect(() => {
@@ -95,19 +97,54 @@ const useSocketEvents = () => {
 
 
     const handleReceivedMessage = (data) => {
+      const activeChat = currentChatRef.current;
+      const isActivePrivateChat =
+        !groupModeRef.current && String(activeChat?._id) === String(data?.peerId);
+
+      const nextChats = isActivePrivateChat
+        ? (data?.chats || []).map((chat) =>
+            String(chat?.otherUser?._id) === String(data?.peerId)
+              ? { ...chat, unreadCount: 0 }
+              : chat
+          )
+        : data?.chats;
+
       getPrivateMessages(data);
       if (data?.peerId) {
         queryClient.setQueryData(['messages', String(data.peerId)], data?.history);
       }
-      queryClient.setQueryData(['chats'], data?.chats);
+      setChats(nextChats);
+      queryClient.setQueryData(['chats'], nextChats);
+
+      if (isActivePrivateChat) {
+        clearUnreadCount({ type: "private", id: data.peerId });
+        queryClient.invalidateQueries(['chats']);
+      }
     };
 
     const handleReceivedGroupMessage = (data) => {
+      const activeChat = currentChatRef.current;
+      const isActiveGroupChat =
+        groupModeRef.current && String(activeChat?._id) === String(data?.groupId);
+
+      const nextChats = isActiveGroupChat
+        ? (data?.chats || []).map((chat) => {
+            const chatGroupId = String(chat?.groupId || chat?.group?._id || "");
+            return chatGroupId === String(data?.groupId) ? { ...chat, unreadCount: 0 } : chat;
+          })
+        : data?.chats;
+
       getGroupMessages(data);
       if (data?.groupId) {
         queryClient.setQueryData(['messages', String(data.groupId)], data?.history);
       }
-      queryClient.setQueryData(['chats'], data?.chats);
+      setChats(nextChats);
+      queryClient.setQueryData(['chats'], nextChats);
+
+      if (isActiveGroupChat) {
+        clearUnreadCount({ type: "group", id: data.groupId });
+        queryClient.invalidateQueries(['chats']);
+      }
     };
 
     const handleConversationChanged = (data) => {
@@ -147,7 +184,7 @@ const useSocketEvents = () => {
       socket.off('disconnect', handleDisconnect);
       handleDisconnect();
     };
-  }, [authUser, queryClient, getPrivateMessages, getGroupMessages, setOnlineUsers, addTypingUser, removeTypingUser, clearTypingUsers]);
+  }, [authUser, queryClient, getPrivateMessages, getGroupMessages, setOnlineUsers, setChats, addTypingUser, removeTypingUser, clearTypingUsers, clearUnreadCount]);
 };
 
 export default useSocketEvents;

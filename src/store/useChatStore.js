@@ -31,6 +31,22 @@ export const useChatStore = create((set) => ({
     set({ onlineUsers: (users || []).map((user) => String(user?._id || user)) });
   },
 
+  setChats: (chats) => {
+    set({ chats: chats || [] });
+  },
+
+  clearUnreadCount: ({ type, id }) =>
+    set((state) => ({
+      chats: (state.chats || []).map((chat) => {
+        const chatId =
+          type === "group"
+            ? String(chat?.groupId || chat?.group?._id || chat?.lastMessage?.group || "")
+            : String(chat?.otherUser?._id || "");
+
+        return chatId === String(id) ? { ...chat, unreadCount: 0 } : chat;
+      }),
+    })),
+
 
   addTypingUser: (id) =>
     set((state) => {

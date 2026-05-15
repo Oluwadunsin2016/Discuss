@@ -205,3 +205,28 @@ export const useToggleGroupMessagePin=()=>{
         }
     })
 }
+
+export const useForwardGroupMessage=()=>{
+    const queryClient= useQueryClient()
+    return useMutation({
+        mutationFn:async({messageId, privateUserIds = [], groupIds = []})=>{
+            return await http.post(`/group/messages/${messageId}/forward`, { privateUserIds, groupIds })
+        },
+        onSuccess:(response,payload)=>{
+            const privateMessages = response?.data?.privateMessages || []
+            const groupMessages = response?.data?.groupMessages || []
+
+            payload.privateUserIds?.forEach((userId, index) => {
+                queryClient.setQueryData(['messages', userId], (history) =>
+                    appendMessageToHistory(history, privateMessages[index])
+                )
+            })
+            payload.groupIds?.forEach((groupId, index) => {
+                queryClient.setQueryData(['messages', groupId], (history) =>
+                    appendMessageToHistory(history, groupMessages[index])
+                )
+            })
+            queryClient.invalidateQueries(['chats'])
+        }
+    })
+}
